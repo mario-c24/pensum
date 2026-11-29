@@ -1,0 +1,15 @@
+const E=require('./engine.js'),P=require('./pensum.json'),assert=require('assert');
+const g=E.build(P);let n=0;const t=(m,f)=>{f();n++;console.log('ok -',m)};
+t('124 asignaturas y 256 créditos',()=>{assert.equal(g.list.length,124);assert.equal(E.stats(g,{}).credTotal,256)});
+t('estado inicial: 10 habilitadas, 0% de avance',()=>{const s=E.stats(g,{});assert.equal(s.cnt.habilitada,10);assert.equal(s.pct,0)});
+t('bloqueo por prerrequisitos',()=>{assert.deepEqual(E.faltan(g,{},'CIM 002'),['CIM 001']);assert.equal(E.disponible(g,{},'CIM 002'),false)});
+t('aprobar A desbloquea B',()=>{const st={'CIM 001':{estado:'aprobada'}};assert.equal(E.disponible(g,st,'CIM 002'),true);assert.equal(E.stats(g,st).credAprob,5)});
+t('Matemáticas I desbloquea 99',()=>assert.equal(E.desbloquea(g,'CIM 001'),99));
+t('en curso no es aprobada pero cuenta para el plan siguiente',()=>{const st={'CIM 001':{estado:'en curso'}};assert.equal(E.disponible(g,st,'CIM 002',false),false);assert.equal(E.disponible(g,st,'CIM 002',true),true)});
+t('reprobada se puede repetir',()=>assert.equal(E.disponible(g,{'CIM 001':{estado:'reprobada'}},'CIM 001'),true));
+t('plan respeta créditos y prerrequisitos',()=>{const p=E.plan(g,{},{maxCred:22});assert.ok(p.creditos<=22);p.picks.forEach(x=>assert.equal(E.faltan(g,{},x.codigo).length,0))});
+t('proyección completa la carrera sin violar prerrequisitos',()=>{const r=E.proyectar(g,{},{maxCred:25});assert.equal(r.sinProgramar.length,0);
+ const done=new Set();r.periodos.forEach(p=>{p.picks.forEach(x=>x.prerrequisitos.forEach(q=>assert.ok(done.has(q),x.codigo+' requiere '+q)));p.picks.forEach(x=>done.add(x.codigo))});
+ assert.ok(r.periodos.length>=12);console.log('   periodos con 25 cr:',r.periodos.length)});
+t('ancestros de la Pasantía incluyen Matemáticas I',()=>assert.ok(E.ancestros(g,'IIN 203').has('CIM 001')));
+console.log(n+' pruebas correctas');
