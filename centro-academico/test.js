@@ -17,4 +17,11 @@ t('registro GraduaWeb: 70 materias, 145 créditos, índice 3.44, coherente con p
  Object.keys(R.estado).forEach(c=>g.by[c].prerrequisitos.forEach(p=>assert.ok(R.estado[p],c+' sin '+p)))});
 t('completar cuatrimestre 2 marca 9 materias y las 5 previas necesarias',()=>{const r=E.completar(g,{},2);assert.equal(r.marcar.length,9);assert.equal(r.previas.length,5);
  const st={};[...r.marcar,...r.previas].forEach(c=>st[c]={estado:'aprobada'});assert.equal(E.stats(g,st).credAprob,21+r.previas.reduce((s,c)=>s+g.by[c].creditos,0));assert.equal(E.completar(g,st,2).marcar.length,0)});
+const A=(q)=>E.asistente(g,R.estado,q,{maxCred:22},R);
+t('asistente: por qué no puedo cursar IIN 148 (falta IIN 081)',()=>{const r=A('¿Por qué no puedo cursar IIN 148?');assert.ok(r.includes('IIN 081')&&r.includes('Todavía no'))});
+t('asistente: qué desbloqueo si apruebo IIN 081 (27)',()=>assert.ok(A('¿Qué desbloqueo si apruebo IIN 081?').includes('27')));
+t('asistente: créditos que faltan (111)',()=>assert.ok(A('¿Cuántos créditos me faltan?').includes('111')));
+t('asistente: reconoce nombres y no confunde Logística I con II',()=>{assert.equal(E.encontrar(g,'puedo cursar logística II'),'IIN 150');assert.equal(E.encontrar(g,'qué pasa con logistica i?'),'IIN 142')});
+t('asistente: selección y plan anual respetan prerrequisitos',()=>{const s=A('¿Cuáles puedo seleccionar el próximo cuatrimestre?');assert.ok(s.includes('IIN 081'));assert.ok(A('organizar mi próximo año').includes('Cuatrimestre 3'))});
+t('asistente: materia aprobada y pregunta desconocida',()=>{assert.ok(A('cálculo I').includes('ya está aprobada'));assert.ok(A('hola').includes('Puedo responder'))});
 console.log(n+' pruebas correctas');

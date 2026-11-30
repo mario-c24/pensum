@@ -19,3 +19,11 @@ button{cursor:pointer}button:hover{border-color:var(--ac)}button.p{background:va
 .fade{animation:f .22s ease-out}@keyframes f{from{opacity:0;transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}.warn{border-color:var(--wr)}
 @media print{#nav,.bar{display:none}#main{overflow:visible;padding:0}body{height:auto;display:block}}
+.mapw{overflow-x:auto;padding-bottom:6px}.mapw svg{display:block}
+.mapw path{fill:none;stroke-width:1}.mapw path.e{stroke:var(--mu);opacity:.2}.mapw path.x{opacity:.05}
+.mapw path.eu{stroke:var(--er);opacity:.9;stroke-width:1.8}.mapw path.ed{stroke:var(--ac);opacity:.9;stroke-width:1.8}
+.mapw .hd{fill:var(--mu);font-size:11px}.nd{cursor:pointer}.nd rect{fill:var(--card);stroke:var(--bd)}.nd text{fill:var(--tx);font-size:9.5px;pointer-events:none}
+.nd.aprobada rect{fill:var(--ok);stroke:none}.nd.aprobada text{fill:#fff}.nd.habilitada rect{stroke:var(--ac);stroke-width:1.6}
+.nd.en-curso rect{stroke:var(--wr);stroke-width:1.6}.nd.reprobada rect,.nd.retirada rect{stroke:var(--er);stroke-width:1.6}
+.nd.sel rect{stroke:var(--tx);stroke-width:3}.nd.dim{opacity:.25}
+.msg{padding:9px 13px;border-radius:14px;margin:7px 0;max-width:82%;white-space:pre-wrap;background:var(--bd)}.msg.u{background:var(--ac);color:#fff;margin-left:auto}

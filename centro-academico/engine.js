@@ -31,5 +31,31 @@ E.indice=(g,st)=>{let p=0,c=0;g.list.forEach(x=>{const o=st[x.codigo]||{};if(o.e
 E.completar=(g,st,q)=>{const ok=k=>(st[k]||{}).estado==='aprobada',Q=g.list.filter(c=>c.cuatrimestre===q),prev=new Set();
  Q.forEach(c=>E.ancestros(g,c.codigo).forEach(k=>{if(!ok(k)&&g.by[k].cuatrimestre!==q)prev.add(k)}));
  return{marcar:Q.filter(c=>!ok(c.codigo)).map(c=>c.codigo),previas:[...prev]}};
+const nz=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const L=(g,a)=>a.map(k=>k+' '+g.by[k].nombre);
+E.encontrar=(g,t)=>{const m=t.match(/([A-Za-z]{3})\s*-?\s*(\d{3})/);if(m){const k=m[1].toUpperCase()+' '+m[2];if(g.by[k])return k}
+ const T=nz(t);let best=null,bl=0;g.list.forEach(c=>{const n=nz(c.nombre).replace(/\s*\(iin\)/,'');
+  if(new RegExp('(^|[^a-z0-9])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)').test(T)&&n.length>bl){best=c;bl=n.length}});return best&&best.codigo};
+E.minCuatrimestres=(g,st)=>{const d={};let mx=0;[...g.list].sort((a,b)=>a.cuatrimestre-b.cuatrimestre).forEach(c=>{if((st[c.codigo]||{}).estado==='aprobada')return;
+ d[c.codigo]=1+Math.max(0,...c.prerrequisitos.filter(p=>d[p]).map(p=>d[p]));mx=Math.max(mx,d[c.codigo])});return mx};
+E.asistente=(g,st,txt,o,d)=>{const T=nz(txt),k=E.encontrar(g,txt),s=E.stats(g,st),has=(...w)=>w.some(x=>T.includes(x)),op={...o,assume:true},aviso=`Uso el máximo de ${op.maxCred||22} créditos por cuatrimestre que configuraste; no conozco la regla de tu universidad.`;
+ if(k){const c=g.by[k],f=E.faltan(g,st,k),dir=g.succ[k],n=E.desbloquea(g,k);
+  if(has('desbloque','abre','habilita'))return `${k} ${c.nombre}: al aprobarla desbloqueas directamente ${dir.length} materia(s)${dir.length?': '+L(g,dir).join('; '):''}. En total, ${n} materia(s) dependen de ella.`;
+  if((st[k]||{}).estado==='aprobada')return `${k} ${c.nombre} ya está aprobada${st[k].nota?' con nota '+st[k].nota:''}.`;
+  if(!f.length)return `Sí puedes cursar ${k} ${c.nombre}: cumples todos sus prerrequisitos${c.prerrequisitos.length?' ('+c.prerrequisitos.join(', ')+')':''}. Al aprobarla desbloqueas ${n} materia(s).`;
+  const cad=[...E.ancestros(g,k)].filter(x=>(st[x]||{}).estado!=='aprobada').sort((a,b)=>g.by[a].cuatrimestre-g.by[b].cuatrimestre);
+  return `Todavía no puedes cursar ${k} ${c.nombre}. Te falta aprobar: ${L(g,f).join('; ')}.\nTodo lo que debes aprobar antes (en orden del pensum): ${L(g,cad).join('; ')}.`}
+ if(has('credito'))return `Has completado ${s.credAprob} de ${s.credTotal} créditos (${s.pct}%). Te faltan ${s.credFaltan} créditos para completar el pensum.`;
+ if(has('indice','promedio')){const i=E.indice(g,st);return i.indice===null?'Aún no hay notas en letra registradas para calcular el índice.':`Con las notas registradas, tu índice es ${i.indice.toFixed(2)} (${i.creditos} créditos, ${i.puntos} puntos).`+(d&&d.oficial?` GraduaWeb informa ${d.oficial.indice} (${d.oficial.fecha}).`:'')}
+ if(has('organiz','ruta','terminar','graduar','proyecc')||/\bano\b/.test(T)){const r=E.proyectar(g,st,op),n=/\bano\b/.test(T)?3:Math.min(4,r.periodos.length);
+  return `Plan para los próximos ${n} cuatrimestres. ${aviso}\n\n`+r.periodos.slice(0,n).map((p,i)=>`Cuatrimestre ${i+1} (${p.creditos} créditos): `+p.picks.map(x=>x.codigo+' '+x.nombre).join('; ')).join('\n\n')+`\n\nCon ese ritmo terminarías en ${r.periodos.length} cuatrimestres${r.sinProgramar.length?`, y quedarían ${r.sinProgramar.length} materias sin poder programarse con ese límite`:''}. Por la cadena de prerrequisitos, no se puede en menos de ${E.minCuatrimestres(g,st)}.`}
+ if(has('priori','primero','retras')){const p=E.plan(g,st,{...op,modo:'desbloqueo'});
+  return `Prioriza las que más materias desbloquean:\n`+p.picks.filter(x=>x.desbloquea).slice(0,6).map(x=>`• ${x.codigo} ${x.nombre}: desbloquea ${x.desbloquea}`).join('\n')+`\n\nPor la cadena de prerrequisitos necesitas al menos ${E.minCuatrimestres(g,st)} cuatrimestres más, así que retrasar estas materias alarga tu carrera.`}
+ if(has('falta','pendiente','quedan')){const by={};g.list.filter(c=>(st[c.codigo]||{}).estado!=='aprobada').forEach(c=>(by[c.cuatrimestre]=by[c.cuatrimestre]||[]).push(c.codigo+' '+c.nombre));
+  return `Te faltan ${s.faltan} asignaturas (${s.credFaltan} créditos):\n`+Object.keys(by).map(q=>`Cuatrimestre ${q}: ${by[q].join('; ')}`).join('\n')}
+ if(has('seleccion','cursar','inscrib','disponible','proximo','tomar')){const p=E.plan(g,st,op);
+  return `Puedes inscribir ${p.disponibles} materias. Propuesta de ${p.creditos} créditos:\n`+p.picks.map(x=>`• ${x.codigo} ${x.nombre} (${x.creditos} cr)${x.desbloquea?' — desbloquea '+x.desbloquea:''}`).join('\n')+`\n\n${aviso}`}
+ if(has('por que','no puedo'))return 'Dime el código o el nombre de la materia, por ejemplo: ¿Por qué no puedo cursar IIN 148?';
+ return 'Puedo responder con los datos de tu pensum y tu progreso: qué materias te faltan, cuáles puedes seleccionar, cuántos créditos te faltan, qué priorizar, cómo organizar tu próximo año, por qué no puedes cursar una materia (con su código) o qué desbloqueas al aprobarla.'};
 if(typeof module!=='undefined')module.exports=E;else r.E=E;
 })(typeof window!=='undefined'?window:globalThis);
